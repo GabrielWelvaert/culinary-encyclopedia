@@ -2,6 +2,8 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Recipe } from "@culinary/shared";
 import { getJson } from "../api/http";
 
+// query files are centralized so tanstack/react-query can cache results
+
 export const recipeQueries = {
   list: () =>
     queryOptions({

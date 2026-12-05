@@ -1,6 +1,7 @@
 import type { Recipe } from "@culinary/shared";
 import type { RecipeRepository } from "./recipe-repository";
 
+// describing properties and methods for RecipeService
 export interface RecipeService {
   listRecipes(): Promise<Recipe[]>;
   getRecipe(id: number): Promise<Recipe | undefined>;

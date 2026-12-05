@@ -1,49 +1,61 @@
 @import "tailwindcss";
+@import "@fontsource-variable/instrument-sans";
 
-/* `dark:` utilities follow the .dark class on <html>, not the OS setting. */
-@custom-variant dark (&:where(.dark, .dark *));
-
+/* default colors (:root pseudo-class is applied globally for inherited variables)*/
 :root {
-  --bg: #ffffff;
-  --text: #111111;
-  --text-muted: #6b7280;
-  --border: rgba(0, 0, 0, 0.08);
-  --accent: #2563eb;
+  --bg: #fbfbf9;
+  --text: #14170f;
+  --text-muted: #5e6557;
+  --border: #dfe1d9;
+  --accent: #14170f;
 }
 
+/* if dark class exists (applied to <html> element), these values now apply */
 .dark {
-  --bg: #0a0a0a;
-  --text: #eaeaea;
-  --text-muted: #9ca3af;
-  --border: rgba(255, 255, 255, 0.12);
-  --accent: #60a5fa;
+  --bg: #131512;
+  --text: #f3f4ef;
+  --text-muted: #979d8f;
+  --border: #2c3029;
+  --accent: #f3f4ef;
 }
 
-/* Expose the tokens as utilities: bg-bg, text-fg, text-muted, border-border, text-accent. */
-@theme inline {
-  --color-bg: var(--bg);
+/* custom tailwind color classes */
+@theme {
+  --color-bg: var(--bg); /* read the color variable, to see if its dark or light*/
   --color-fg: var(--text);
   --color-muted: var(--text-muted);
   --color-border: var(--border);
   --color-accent: var(--accent);
 }
 
-/* Page content width: max-w-page. */
+/* --container is used to make custom max-w classes */
 @theme {
-  --container-page: 1220px;
+  /* Page content width: max-w-page. */
+  --container-page: 1120px;
+  --font-sans: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* color-scheme tells browsers which colors to use for things it draws itself */
+/* such as checkboxes, scrollbars, select dropdows, etc */
 html {
   color-scheme: light;
 }
-
 html.dark {
   color-scheme: dark;
 }
 
 body {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   background: var(--bg);
   color: var(--text);
+}
+
+h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
 }

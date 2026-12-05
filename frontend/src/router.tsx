@@ -4,6 +4,7 @@ import { NotFoundPage } from "./layout/NotFoundPage";
 import { RecipeDetailPage } from "./recipes/RecipeDetailPage";
 import { RecipeListPage } from "./recipes/RecipeListPage";
 
+// associates URL paths with react components to render
 export const router = createBrowserRouter([
   {
     element: <AppLayout />,

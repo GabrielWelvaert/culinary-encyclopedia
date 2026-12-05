@@ -16,8 +16,10 @@ const json = (statusCode: number, body: unknown): APIGatewayProxyStructuredResul
 export async function handler(
   event: APIGatewayProxyEventV2,
 ): Promise<APIGatewayProxyStructuredResultV2> {
+  // recipe service is created on each request. might change that later if it becomes a performance problem, but for now it's simple and works.
   const service = createRecipeService(createRecipeRepository(getPool()));
 
+  // GET parameter information used to determine which service method to call
   switch (event.routeKey) {
     case "GET /recipes":
       return json(200, await service.listRecipes());
