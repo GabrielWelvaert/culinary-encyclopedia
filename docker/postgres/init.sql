@@ -33,12 +33,6 @@ CREATE TABLE ingredients (
 );
 CREATE UNIQUE INDEX ingredients_name_key ON ingredients (lower(name));
 
-CREATE TABLE techniques (
-  id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name       TEXT NOT NULL CHECK (btrim(name) <> '')
-);
-CREATE UNIQUE INDEX techniques_name_key ON techniques (lower(name));
-
 CREATE TABLE cuisines (
   id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name       TEXT NOT NULL CHECK (btrim(name) <> '')
@@ -66,13 +60,6 @@ CREATE TABLE ingredient_relationships (
   CHECK (parent_id <> child_id)
 );
 CREATE INDEX ingredient_relationships_child_id_idx ON ingredient_relationships (child_id);
-
-CREATE TABLE recipe_variant_techniques (
-  recipe_variant_id INTEGER NOT NULL REFERENCES recipe_variants (id) ON DELETE CASCADE,
-  technique_id      INTEGER NOT NULL REFERENCES techniques (id) ON DELETE RESTRICT,
-  PRIMARY KEY (recipe_variant_id, technique_id)
-);
-CREATE INDEX recipe_variant_techniques_technique_id_idx ON recipe_variant_techniques (technique_id);
 
 CREATE TABLE recipe_variant_cuisines (
   recipe_variant_id INTEGER NOT NULL REFERENCES recipe_variants (id) ON DELETE CASCADE,
