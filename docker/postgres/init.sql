@@ -36,11 +36,25 @@ CREATE TABLE recipe_instances (
 CREATE UNIQUE INDEX recipe_instances_recipe_id_name_key ON recipe_instances (recipe_id, lower(name));
 CREATE INDEX recipe_instances_cuisine_id_idx ON recipe_instances (cuisine_id);
 
-CREATE TABLE ingredients (
+-- Groups of interchangeable ingredients (fish: salmon, cod). Not ingredients themselves,
+-- so recipes never use a category directly.
+-- ex: allium -> green onion, red onion, shallot, garlic, leek, chive, etc
+-- ex: fish -> cod, haddock, pollock, tilapia, etc
+-- ex: meat (tender) -> chicken beast, pork tenderloin, beef filet
+CREATE TABLE ingredient_categories (
   id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name       TEXT NOT NULL CHECK (btrim(name) <> '')
 );
+CREATE UNIQUE INDEX ingredient_categories_name_key ON ingredient_categories (lower(name));
+
+-- An ingredient is in at most one category; NULL means none (e.g. egg).
+CREATE TABLE ingredients (
+  id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name        TEXT NOT NULL CHECK (btrim(name) <> ''),
+  category_id INTEGER REFERENCES ingredient_categories (id) ON DELETE RESTRICT
+);
 CREATE UNIQUE INDEX ingredients_name_key ON ingredients (lower(name));
+CREATE INDEX ingredients_category_id_idx ON ingredients (category_id);
 
 -- Measurement units (lb, cup, tbsp). One row per unit keeps spelling consistent.
 CREATE TABLE units (
@@ -66,16 +80,6 @@ CREATE TABLE recipe_instance_ingredients (
 CREATE INDEX recipe_instance_ingredients_ingredient_id_idx ON recipe_instance_ingredients (ingredient_id);
 CREATE INDEX recipe_instance_ingredients_unit_id_idx ON recipe_instance_ingredients (unit_id);
 
--- Directed edge: parent is the broader ingredient (fish -> salmon).
--- Cycles are not prevented by constraints; enforce in the service layer.
-CREATE TABLE ingredient_relationships (
-  parent_id INTEGER NOT NULL REFERENCES ingredients (id) ON DELETE CASCADE,
-  child_id  INTEGER NOT NULL REFERENCES ingredients (id) ON DELETE CASCADE,
-  PRIMARY KEY (parent_id, child_id),
-  CHECK (parent_id <> child_id)
-);
-CREATE INDEX ingredient_relationships_child_id_idx ON ingredient_relationships (child_id);
-
 -- Seed -----------------------------------------------------------------------
 
 INSERT INTO courses (name) VALUES ('Main'), ('Side'), ('Appetizer'), ('Dessert'), ('Drink');
@@ -85,15 +89,12 @@ SELECT 'Beef Stew', id FROM courses WHERE name = 'Main';
 
 INSERT INTO cuisines (name) VALUES ('American'), ('French');
 
-INSERT INTO ingredients (name) VALUES ('Meat'), ('Beef');
+INSERT INTO ingredient_categories (name) VALUES ('Meat (tough)');
+
+INSERT INTO ingredients (name, category_id)
+SELECT 'Beef (chuck)', id FROM ingredient_categories WHERE name = 'Meat (tough)';
 
 INSERT INTO units (name) VALUES ('lb');
-
--- Meat is the broader ingredient: a search for meat (transitive) also matches beef.
-INSERT INTO ingredient_relationships (parent_id, child_id)
-SELECT parent.id, child.id
-FROM ingredients parent, ingredients child
-WHERE parent.name = 'Meat' AND child.name = 'Beef';
 
 INSERT INTO recipe_instances (recipe_id, name, cuisine_id)
 SELECT r.id, 'Classic', c.id
@@ -107,4 +108,4 @@ FROM recipe_instances ri
 JOIN recipes r ON r.id = ri.recipe_id
 CROSS JOIN ingredients i
 CROSS JOIN units u
-WHERE r.name = 'Beef Stew' AND ri.name = 'Classic' AND i.name = 'Beef' AND u.name = 'lb';
+WHERE r.name = 'Beef Stew' AND ri.name = 'Classic' AND i.name = 'Beef (chuck)' AND u.name = 'lb';

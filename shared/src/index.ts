@@ -11,6 +11,8 @@ export interface Recipe {
 export interface Ingredient {
   id: number;
   name: string;
+  /** Category name (e.g. "Fish"); null if the ingredient has none and can't be searched by category. */
+  category: string | null;
 }
 
 export interface Cuisine {

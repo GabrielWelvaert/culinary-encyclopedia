@@ -1,20 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Form, Link, useSearchParams } from "react-router";
-import { cuisineQueries } from "../cuisines/cuisine-queries";
+import { CuisinePicker } from "./CuisinePicker";
 import { IngredientPicker } from "./IngredientPicker";
 import { recipeQueries } from "./recipe-queries";
 
 export function SearchPage() {
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q") ?? "";
-  const transitive = searchParams.has("transitive");
   const selectedIngredients = searchParams.getAll("ingredient"); // ids, as strings
-  const selectedCuisines = searchParams.getAll("cuisine"); // ids, as strings
-  const hasAdvanced = transitive || selectedIngredients.length > 0 || selectedCuisines.length > 0;
+  const relatedIngredients = searchParams.getAll("related"); // subset of selectedIngredients
+  const selectedCuisine = searchParams.get("cuisine"); // id as a string, or null
+  const hasAdvanced = selectedIngredients.length > 0 || selectedCuisine !== null;
 
-  const cuisines = useQuery(cuisineQueries.list());
-
-  // only search when there is something to search by; transitive alone is not a criterion
+  // only search when there is something to search by
   const hasSearched =
     query.trim() !== "" || searchParams.has("ingredient") || searchParams.has("cuisine");
 
@@ -52,40 +50,23 @@ export function SearchPage() {
         <details open={hasAdvanced}>
           <summary className="cursor-pointer text-muted select-none">Advanced search</summary>
 
-          <fieldset className="mt-3 flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">Ingredients</legend>
+          {/* panel groups the advanced filters visually, apart from the name search */}
+          <div className="mt-3 flex flex-col gap-6 border border-border p-4">
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 font-semibold">Ingredients</legend>
 
-            <IngredientPicker initialIds={selectedIngredients} />
+              <IngredientPicker
+                initialIds={selectedIngredients}
+                initialRelatedIds={relatedIngredients}
+              />
+            </fieldset>
 
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="transitive" value="1" defaultChecked={transitive} />
-              Include related ingredients (e.g. "fish" matches salmon)
-            </label>
-          </fieldset>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 font-semibold">Cuisine</legend>
 
-          <fieldset className="mt-4 flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">Cuisines</legend>
-
-            {cuisines.isPending && <p className="text-muted">Loading cuisines…</p>}
-            {cuisines.error && <p>Could not load cuisines: {cuisines.error.message}</p>}
-
-            {cuisines.data && (
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {cuisines.data.map((cuisine) => (
-                  <label key={cuisine.id} className="flex items-center gap-2">
-                    {/* checked boxes submit as repeated params: ?cuisine=1&cuisine=3 */}
-                    <input
-                      type="checkbox"
-                      name="cuisine"
-                      value={cuisine.id}
-                      defaultChecked={selectedCuisines.includes(String(cuisine.id))}
-                    />
-                    {cuisine.name}
-                  </label>
-                ))}
-              </div>
-            )}
-          </fieldset>
+              <CuisinePicker initialId={selectedCuisine} />
+            </fieldset>
+          </div>
         </details>
       </Form>
 
