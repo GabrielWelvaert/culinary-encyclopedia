@@ -17,11 +17,13 @@ Globals:
         DB_NAME: ""
 
 Resources:
-  RecipesFunction:
+  # One function serves the whole API; src/handler.ts dispatches on the route key.
+  # Each route below must match a key in a module's routes map.
+  ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ../backend
-      Handler: recipe-handler.handler
+      Handler: handler.handler
       Events:
         ListRecipes:
           Type: HttpApi
@@ -33,11 +35,21 @@ Resources:
           Properties:
             Path: /recipes/{id}
             Method: GET
+        ListIngredients:
+          Type: HttpApi
+          Properties:
+            Path: /ingredients
+            Method: GET
+        ListCuisines:
+          Type: HttpApi
+          Properties:
+            Path: /cuisines
+            Method: GET
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
         EntryPoints:
-          - src/recipes/recipe-handler.ts
+          - src/handler.ts
         Target: es2022
         Sourcemap: true
         Minify: false

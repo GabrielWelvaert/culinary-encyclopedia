@@ -2,14 +2,14 @@ import { createBrowserRouter } from "react-router";
 import { AppLayout } from "./layout/AppLayout";
 import { NotFoundPage } from "./layout/NotFoundPage";
 import { RecipeDetailPage } from "./recipes/RecipeDetailPage";
-import { RecipeListPage } from "./recipes/RecipeListPage";
+import { SearchPage } from "./recipes/SearchPage";
 
 // associates URL paths with react components to render
 export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      { index: true, element: <RecipeListPage /> },
+      { index: true, element: <SearchPage /> },
       { path: "recipes/:id", element: <RecipeDetailPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

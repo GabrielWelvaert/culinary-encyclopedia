@@ -5,11 +5,14 @@ import { getJson } from "../api/http";
 // query files are centralized so tanstack/react-query can cache results
 
 export const recipeQueries = {
-  list: () =>
-    queryOptions({
-      queryKey: ["recipes"],
-      queryFn: ({ signal }) => getJson<Recipe[]>("/recipes", signal),
-    }),
+  // the page's URL params are forwarded as-is; no params returns every recipe
+  search: (params: URLSearchParams) => {
+    const qs = params.toString();
+    return queryOptions({
+      queryKey: ["recipes", "search", qs],
+      queryFn: ({ signal }) => getJson<Recipe[]>(qs ? `/recipes?${qs}` : "/recipes", signal),
+    });
+  },
 
   detail: (id: number) =>
     queryOptions({
