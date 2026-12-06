@@ -2,6 +2,18 @@
 // Types only: consumers use `import type`, so nothing here exists at runtime
 // and no build step is needed. Adding runtime code (e.g. validation schemas)
 // would require bundling this package into the Lambda and the frontend.
-export type { Recipe } from "./recipes";
-export type { Cuisine } from "./cuisines";
-export type { Ingredient } from "./ingredients";
+
+export interface Recipe {
+  id: number;
+  name: string;
+}
+
+export interface Ingredient {
+  id: number;
+  name: string;
+}
+
+export interface Cuisine {
+  id: number;
+  name: string;
+}
