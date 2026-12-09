@@ -107,15 +107,18 @@ export function SearchPage() {
         </ul>
       )}
 
-      {instanceSearch.data && instanceSearch.data.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {instanceSearch.data.map((instance) => (
-            <li key={instance.id}>
-              instance search temporary test result: {instance.name}
-            </li>
-          ))}
-        </ul>
-      )}
+      {instanceSearch.data &&
+        (instanceSearch.data.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {instanceSearch.data.map((instance) => (
+              <li key={instance.id}>
+                instance search temporary test result: {instance.name}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted">No matching recipes.</p>
+        ))}
     </section>
   );
 }

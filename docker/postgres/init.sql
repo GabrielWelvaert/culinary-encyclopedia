@@ -115,16 +115,26 @@ JOIN ingredient_categories c ON c.name = v.category;
 INSERT INTO units (name) VALUES ('lb');
 
 INSERT INTO recipe_instances (recipe_id, name, cuisine_id)
-SELECT r.id, 'Classic', c.id
-FROM recipes r, cuisines c
-WHERE r.name = 'Beef Stew' AND c.name = 'American';
+SELECT r.id, v.instance, c.id
+FROM (VALUES
+  ('Beef Stew', 'Oven',      'American'),
+  ('Beef Stew', 'Crock Pot', 'American'),
+  ('Beef Stew', 'Pressure Cooker', 'American')
+) AS v(recipe, instance, cuisine)
+JOIN recipes r ON r.name = v.recipe
+JOIN cuisines c ON c.name = v.cuisine;
 
 -- one instance in this table for every ingredient used in a recipe instance
 -- this one is doiong 2lbs for the ingredient for Beef Stew (Oven)
 INSERT INTO recipe_instance_ingredients (recipe_instance_id, ingredient_id, quantity, unit_id)
-SELECT ri.id, i.id, 2, u.id
-FROM recipe_instances ri
-JOIN recipes r ON r.id = ri.recipe_id
-CROSS JOIN ingredients i
-CROSS JOIN units u
-WHERE r.name = 'Beef Stew' AND ri.name = 'Oven' AND i.name = 'Beef (Chuck)' AND u.name = 'lb';
+SELECT ri.id, i.id, v.quantity, u.id
+FROM (VALUES
+  ('Beef Stew', 'Oven',      'Beef (Chuck)', 2,    'lb'),
+  ('Beef Stew', 'Oven',      'Shallot',      3,    NULL),   -- a count: 3 shallots
+  ('Beef Stew', 'Crock Pot', 'Beef (Chuck)', 2.5,  'lb'),
+  ('Beef Stew', 'Crock Pot', 'Zucchini',     NULL, NULL)    -- unmeasured
+) AS v(recipe, instance, ingredient, quantity, unit)
+JOIN recipes r            ON r.name = v.recipe
+JOIN recipe_instances ri  ON ri.recipe_id = r.id AND ri.name = v.instance
+JOIN ingredients i        ON i.name = v.ingredient
+LEFT JOIN units u         ON u.name = v.unit;
