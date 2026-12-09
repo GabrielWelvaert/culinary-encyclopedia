@@ -108,7 +108,7 @@ FROM (VALUES
   ('Chicken (Thigh)',  'Poultry (Dark)'),
   ('Shallot',          'Allium'),
   ('Pumpkin',          'Winter Squash'),
-  ('Zucchini',          'Summer Squash'),
+  ('Zucchini',          'Summer Squash')
 ) AS v(name, category)
 JOIN ingredient_categories c ON c.name = v.category;
 
