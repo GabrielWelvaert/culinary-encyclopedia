@@ -51,7 +51,7 @@ CREATE UNIQUE INDEX ingredient_categories_name_key ON ingredient_categories (low
 CREATE TABLE ingredients (
   id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name        TEXT NOT NULL CHECK (btrim(name) <> ''),
-  category_id INTEGER REFERENCES ingredient_categories (id) ON DELETE RESTRICT
+  category_id INTEGER REFERENCES ingredient_categories (id) ON DELETE RESTRICT -- block deletion of category that an ingredient still uses
 );
 CREATE UNIQUE INDEX ingredients_name_key ON ingredients (lower(name));
 CREATE INDEX ingredients_category_id_idx ON ingredients (category_id);
@@ -69,7 +69,7 @@ CREATE UNIQUE INDEX units_name_key ON units (lower(name));
 -- is blocked until its links are removed.
 
 CREATE TABLE recipe_instance_ingredients (
-  recipe_instance_id INTEGER NOT NULL REFERENCES recipe_instances (id) ON DELETE CASCADE,
+  recipe_instance_id INTEGER NOT NULL REFERENCES recipe_instances (id) ON DELETE RESTRICT,
   ingredient_id      INTEGER NOT NULL REFERENCES ingredients (id) ON DELETE RESTRICT,
   -- NULL quantity: unmeasured ("to taste"). NULL unit: a count ("3 carrots").
   quantity           NUMERIC CHECK (quantity > 0),
@@ -89,10 +89,28 @@ SELECT 'Beef Stew', id FROM courses WHERE name = 'Main';
 
 INSERT INTO cuisines (name) VALUES ('American'), ('French');
 
-INSERT INTO ingredient_categories (name) VALUES ('Meat (tough)');
+INSERT INTO ingredient_categories (name) VALUES
+  ('Poultry (Dark)'),
+  ('Poultry (Light)'),
+  ('Beef (Tough)'),
+  ('Beef (Tender)'),
+  ('Pork (Tough)'),
+  ('Pork (Tender)'),
+  ('Summer Squash'),
+  ('Winter Squash'),
+  ('Allium');
 
 INSERT INTO ingredients (name, category_id)
-SELECT 'Beef (chuck)', id FROM ingredient_categories WHERE name = 'Meat (tough)';
+SELECT v.name, c.id
+FROM (VALUES
+  ('Beef (Chuck)',     'Beef (Tough)'),
+  ('Beef (Brisket)',   'Beef (Tough)'),
+  ('Chicken (Thigh)',  'Poultry (Dark)'),
+  ('Shallot',          'Allium'),
+  ('Pumpkin',          'Winter Squash'),
+  ('Zucchini',          'Summer Squash'),
+) AS v(name, category)
+JOIN ingredient_categories c ON c.name = v.category;
 
 INSERT INTO units (name) VALUES ('lb');
 
@@ -102,10 +120,11 @@ FROM recipes r, cuisines c
 WHERE r.name = 'Beef Stew' AND c.name = 'American';
 
 -- one instance in this table for every ingredient used in a recipe instance
+-- this one is doiong 2lbs for the ingredient for Beef Stew (Oven)
 INSERT INTO recipe_instance_ingredients (recipe_instance_id, ingredient_id, quantity, unit_id)
 SELECT ri.id, i.id, 2, u.id
 FROM recipe_instances ri
 JOIN recipes r ON r.id = ri.recipe_id
 CROSS JOIN ingredients i
 CROSS JOIN units u
-WHERE r.name = 'Beef Stew' AND ri.name = 'Classic' AND i.name = 'Beef (chuck)' AND u.name = 'lb';
+WHERE r.name = 'Beef Stew' AND ri.name = 'Oven' AND i.name = 'Beef (Chuck)' AND u.name = 'lb';
