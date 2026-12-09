@@ -45,6 +45,11 @@ Resources:
           Properties:
             Path: /cuisines
             Method: GET
+        SearchRecipeInstances:
+          Type: HttpApi
+          Properties:
+            Path: /recipe-instances
+            Method: GET
     Metadata:
       BuildMethod: esbuild
       BuildProperties:

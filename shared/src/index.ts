@@ -19,3 +19,10 @@ export interface Cuisine {
   id: number;
   name: string;
 }
+
+export interface RecipeInstance {
+  id: number;
+  name: string;       // "Oven"
+  recipeId: number;
+  recipeName: string; // "Beef Stew"
+}
