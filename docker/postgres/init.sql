@@ -10,31 +10,31 @@ CREATE TABLE courses (
 );
 CREATE UNIQUE INDEX courses_name_key ON courses (lower(name));
 
-CREATE TABLE recipes (
-  id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name       TEXT NOT NULL CHECK (btrim(name) <> ''),
-  course_id  INTEGER NOT NULL REFERENCES courses (id) ON DELETE RESTRICT
-);
-CREATE INDEX recipes_course_id_idx ON recipes (course_id);
-
 CREATE TABLE cuisines (
   id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name       TEXT NOT NULL CHECK (btrim(name) <> '')
 );
 CREATE UNIQUE INDEX cuisines_name_key ON cuisines (lower(name));
 
+-- A recipe has at most one cuisine; NULL means none.
+CREATE TABLE recipes (
+  id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name       TEXT NOT NULL CHECK (btrim(name) <> ''),
+  course_id  INTEGER NOT NULL REFERENCES courses (id) ON DELETE RESTRICT,
+  cuisine_id INTEGER REFERENCES cuisines (id) ON DELETE RESTRICT
+);
+CREATE INDEX recipes_course_id_idx ON recipes (course_id);
+CREATE INDEX recipes_cuisine_id_idx ON recipes (cuisine_id);
+
 -- Instances of a recipe: the same dish made slightly differently (e.g. crock pot versus oven).
--- An instance has at most one cuisine; NULL means none.
 CREATE TABLE recipe_instances (
   id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   recipe_id  INTEGER NOT NULL REFERENCES recipes (id) ON DELETE CASCADE,
   name       TEXT NOT NULL CHECK (btrim(name) <> ''),
-  cuisine_id INTEGER REFERENCES cuisines (id) ON DELETE RESTRICT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 -- Also serves as the index for recipe_id lookups.
 CREATE UNIQUE INDEX recipe_instances_recipe_id_name_key ON recipe_instances (recipe_id, lower(name));
-CREATE INDEX recipe_instances_cuisine_id_idx ON recipe_instances (cuisine_id);
 
 -- Groups of interchangeable ingredients (fish: salmon, cod). Not ingredients themselves,
 -- so recipes never use a category directly.
@@ -84,10 +84,12 @@ CREATE INDEX recipe_instance_ingredients_unit_id_idx ON recipe_instance_ingredie
 
 INSERT INTO courses (name) VALUES ('Main'), ('Side'), ('Appetizer'), ('Dessert'), ('Drink');
 
-INSERT INTO recipes (name, course_id)
-SELECT 'Beef Stew', id FROM courses WHERE name = 'Main';
-
 INSERT INTO cuisines (name) VALUES ('American'), ('French');
+
+INSERT INTO recipes (name, course_id, cuisine_id)
+SELECT 'Beef Stew', co.id, cu.id
+FROM courses co, cuisines cu
+WHERE co.name = 'Main' AND cu.name = 'American';
 
 INSERT INTO ingredient_categories (name) VALUES
   ('Poultry (Dark)'),
@@ -105,6 +107,7 @@ SELECT v.name, c.id
 FROM (VALUES
   ('Beef (Chuck)',     'Beef (Tough)'),
   ('Beef (Brisket)',   'Beef (Tough)'),
+  ('Beef (Shank)',   'Beef (Tough)'),
   ('Chicken (Thigh)',  'Poultry (Dark)'),
   ('Shallot',          'Allium'),
   ('Pumpkin',          'Winter Squash'),
@@ -114,15 +117,14 @@ JOIN ingredient_categories c ON c.name = v.category;
 
 INSERT INTO units (name) VALUES ('lb');
 
-INSERT INTO recipe_instances (recipe_id, name, cuisine_id)
-SELECT r.id, v.instance, c.id
+INSERT INTO recipe_instances (recipe_id, name)
+SELECT r.id, v.instance
 FROM (VALUES
-  ('Beef Stew', 'Oven',      'American'),
-  ('Beef Stew', 'Crock Pot', 'American'),
-  ('Beef Stew', 'Pressure Cooker', 'American')
-) AS v(recipe, instance, cuisine)
-JOIN recipes r ON r.name = v.recipe
-JOIN cuisines c ON c.name = v.cuisine;
+  ('Beef Stew', 'Oven'),
+  ('Beef Stew', 'Crock Pot'),
+  ('Beef Stew', 'Pressure Cooker')
+) AS v(recipe, instance)
+JOIN recipes r ON r.name = v.recipe;
 
 -- one instance in this table for every ingredient used in a recipe instance
 -- this one is doiong 2lbs for the ingredient for Beef Stew (Oven)
@@ -138,3 +140,21 @@ JOIN recipes r            ON r.name = v.recipe
 JOIN recipe_instances ri  ON ri.recipe_id = r.id AND ri.name = v.instance
 JOIN ingredients i        ON i.name = v.ingredient
 LEFT JOIN units u         ON u.name = v.unit;
+
+-- Test: one instance using all three Beef (Tough) ingredients.
+INSERT INTO recipes (name, course_id, cuisine_id)
+SELECT 'Three Beef Chili', co.id, cu.id
+FROM courses co, cuisines cu
+WHERE co.name = 'Main' AND cu.name = 'American';
+
+INSERT INTO recipe_instances (recipe_id, name)
+SELECT id, 'Stovetop' FROM recipes WHERE name = 'Three Beef Chili';
+
+INSERT INTO recipe_instance_ingredients (recipe_instance_id, ingredient_id, quantity, unit_id)
+SELECT ri.id, i.id, 1, u.id
+FROM recipe_instances ri
+JOIN recipes r     ON r.id = ri.recipe_id
+JOIN ingredients i ON i.name IN ('Beef (Chuck)', 'Beef (Brisket)', 'Beef (Shank)')
+JOIN units u       ON u.name = 'lb'
+WHERE r.name = 'Three Beef Chili' AND ri.name = 'Stovetop';
+

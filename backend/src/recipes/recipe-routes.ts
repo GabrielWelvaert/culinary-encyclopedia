@@ -23,8 +23,13 @@ export const recipeRoutes: Routes = {
     const params = new URLSearchParams(event.rawQueryString);
 
     // read the filters
+
+    // selected ingredients that the user wants to search on
     const ingredientIds = params.getAll("ingredient").map(Number);        // [3, 7]
-    const relatedIngredientIds = params.getAll("related").map(Number);    // [] // ids from ingredientIds that user has requested related ingredients from
+
+    // selected ingredients that should include related ingredients (categorical matching) - this is a subset of ingredients Ids
+    const relatedIngredientIds = params.getAll("related").map(Number);    // [3]
+
     const cuisineId = params.has("cuisine") ? Number(params.get("cuisine")) : null; // 1
 
     // reject non-numbers, same as GET /recipes/{id}
